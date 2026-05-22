@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: logisflow-db
+    environment:
+      POSTGRES_DB: logisflow
+      POSTGRES_USER: logisflow
+      POSTGRES_PASSWORD: logisflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U logisflow -d logisflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: logisflow-app
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    volumes:
+      - ./credentials.json:/app/credentials.json:ro
+      - ./token.json:/app/token.json
+    environment:
+      DATABASE_URL: postgresql+asyncpg://logisflow:logisflow@db:5432/logisflow
+      GMAIL_CREDENTIALS_PATH: /app/credentials.json
+      GMAIL_TOKEN_PATH: /app/token.json
+
+volumes:
+  postgres_data:
